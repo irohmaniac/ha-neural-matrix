@@ -1,7 +1,7 @@
 {
   "domain": "neural_matrix",
   "name": "Neural Matrix",
-  "categories": ["voice"],
+  "categories": ["ai_voice", "local_services"],
   "codeowners": ["@irohmaniac"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "websocket_api"],
