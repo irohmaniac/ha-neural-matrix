@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Neural Matrix",
+        "description": "Sets up the server-side 3D Neural Matrix graph generator, live event streamer, and automatically registers the Neural Matrix Lovelace Card."
+      }
+    },
+    "abort": {
+      "already_configured": "Neural Matrix is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Neural Matrix Options",
+        "data": {
+          "enable_router_traffic": "Visualize router upload/download traffic streams",
+          "traffic_threshold_kbs": "Router traffic stream threshold (kB/s)",
+          "include_unconnected_devices": "Include unconnected devices on outer sphere"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "domain": "neural_matrix",
+  "name": "Neural Matrix",
+  "codeowners": ["@irohmaniac"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
+  "documentation": "https://github.com/irohmaniac/ha-neural-matrix",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/irohmaniac/ha-neural-matrix/issues",
+  "requirements": [],
+  "version": "6.0.5"
+}

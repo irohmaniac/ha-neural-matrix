@@ -1,0 +1,71 @@
+rebuild_graph:
+  name: 3D-Graph neu berechnen
+  description: Berechnet den serverseitigen 3D-Graph der Neural Matrix sofort neu.
+
+trigger_effect:
+  name: Visuellen Effekt auslösen
+  description: Löst einen visuellen Effekt auf allen offenen Neural Matrix Dashboards aus (einmalig mit Dauer oder dauerhaft mit duration=0 bis clear_effect).
+  fields:
+    effect:
+      name: Effektart
+      description: Art des visuellen Effekts auf der Sphäre.
+      required: true
+      default: shockwave
+      selector:
+        select:
+          options:
+            - label: Schockwelle (3D-Lichtwelle von innen nach außen)
+              value: shockwave
+            - label: Alarm (pulsierendes Warn-Glühen)
+              value: alarm
+            - label: Sektor-Flash (Raum oder Gerät blitzt auf)
+              value: sector_flash
+            - label: Kern-Blitz (Energie-Impuls aus dem Zentrum)
+              value: core_burst
+            - label: Äußere Welle (Klang-/Wellen-Impuls)
+              value: ripple
+    color:
+      name: Farbe (optional)
+      description: Farbe als Name (gold, red, cyan, green, amber, white) oder Hex-Code (z. B. #ff3300).
+      required: false
+      selector:
+        text:
+    area:
+      name: Bereich / Raum (optional)
+      description: Optionaler Raumname für Sektor-Flash (z. B. Küche).
+      required: false
+      selector:
+        text:
+    entity_id:
+      name: Ziel-Entität (optional)
+      description: Optionale Entität, auf die der Effekt gerichtet wird.
+      required: false
+      selector:
+        entity:
+    duration:
+      name: Dauer in Sekunden (0 = dauerhaft an)
+      description: Leer lassen für Standarddauer der Dashboard-Karte, >0 für feste Sekunden, 0 = bleibt an bis clear_effect aufgerufen wird.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 3600
+          step: 0.5
+          unit_of_measurement: s
+    effect_id:
+      name: Effekt-ID (optional)
+      description: Optionale Kennung für dauerhafte Effekte, um sie später gezielt mit clear_effect zu beenden.
+      required: false
+      selector:
+        text:
+
+clear_effect:
+  name: Dauerhaften Effekt beenden
+  description: Beendet einen oder alle dauerhaften Effekte, die mit trigger_effect (duration=0) gestartet wurden.
+  fields:
+    effect_id:
+      name: Effekt-ID (optional)
+      description: Leer lassen, um alle aktiven Dauer-Effekte zu beenden.
+      required: false
+      selector:
+        text:
