@@ -75,4 +75,5 @@ action: neural_matrix.rebuild_graph
 
 ## Comentarios, problemas y licencia
 * **Errores o sugerencias:** Abre un [Issue en GitHub](https://github.com/irohmaniac/ha-neural-matrix/issues).
+* **Transparencia:** Este proyecto fue concebido, desarrollado y documentado con la ayuda de herramientas de desarrollo basadas en IA. Todas las funciones se probaron en un entorno real de Home Assistant.
 * **Licencia:** Publicado bajo la [Licencia MIT](LICENSE).
