@@ -1,7 +1,7 @@
 """Constants for the Neural Matrix integration."""
 
 DOMAIN = "neural_matrix"
-VERSION = "6.0.5"
+VERSION = "6.0.6"
 
 FRONTEND_URL_BASE = "/neural_matrix"
 FRONTEND_CARD_URL = f"{FRONTEND_URL_BASE}/neural-matrix-card.js?v={VERSION}"

@@ -245,7 +245,7 @@ const SEGMENTS_PER_PULSE = 22;
 const GLSL_SHELL_SCALE = `
   uniform vec3 uShellScales;
   uniform vec3 uShellDrift; // x=s1 angle, y=s2 angle, z=s3 angle
-  uniform vec2 uSpeakWave; // x=effectiveAmplitude, y=wavePhaseTime
+  uniform vec3 uSpeakWave; // x=effectiveAmplitude, y=wavePhaseTime, z=waveFrequency
   uniform vec4 uArm0; // xyz=unit arm dir, w=head radius (< -0.5 inactive)
   uniform vec4 uArm1;
   uniform vec4 uArm2;
@@ -279,7 +279,7 @@ const GLSL_SHELL_SCALE = `
     float r = length(p);
     float t1 = clamp((r - 0.65) * 2.5, 0.0, 1.0);
     float t2 = clamp((r - 1.95) * 1.6666667, 0.0, 1.0);
-    float t3 = clamp((r - 3.15) * 2.8571429, 0.0, 1.0);
+    float t3 = clamp((r - 2.85) * 2.0, 0.0, 1.0);
     float driftAng = mix(0.0, uShellDrift.x, t1);
     driftAng = mix(driftAng, uShellDrift.y, t2);
     driftAng = mix(driftAng, uShellDrift.z, t3);
@@ -293,7 +293,7 @@ const GLSL_SHELL_SCALE = `
     s = mix(s, uShellScales.z, t3);
     vec3 dir = p / max(0.0001, r);
     if (uSpeakWave.x > 0.0001 && t3 > 0.001) {
-      float freq = 80.0;
+      float freq = uSpeakWave.z;
       float wt = uSpeakWave.y;
       float wA = sin(dir.y * freq - wt + dir.x * (freq * 0.45));
       float wB = sin(dir.z * (freq * 1.36) + wt * 1.35 - dir.x * (freq * 0.72)) * 0.55;
@@ -327,6 +327,11 @@ const GLSL_COLOR_GRADE = `
     return max(vec3(0.0), sat * uColorBoost) * uMasterBrightness;
   }
 `;
+
+const SPEECH_LAYOUT_PRESETS = {
+  compact: { bounce: 1.35, amplitude: 0.016, frequency: 90, speed: 50 },
+  expanded: { bounce: 1.0, amplitude: 0.012, frequency: 90, speed: 50 }
+};
 
 // Approved Neural Matrix Shell Animation Preset (Idle Breathing + AI Wake / Listening / Working)
 const SHELL_ANIM_PRESET = {
@@ -365,17 +370,30 @@ class ShellAnimator {
     this.wakeStart = -100;
     this.scales = [1.0, 1.0, 1.0];
     this.audioReactive = false;
+    this.simulatedVoice = false;
+    this.bounceScale = 1.0;
     this.audioLevel = 0;
     this.smoothedAudio = 0;
+  }
+
+  setBounceScale(scale) {
+    this.bounceScale = Math.max(0.2, Math.min(3.5, Number(scale) || 1.0));
   }
 
   setAudioLevel(level) {
     this.audioLevel = Math.max(0, Math.min(1, Number(level) || 0));
   }
 
+  setSimulatedVoice(enabled) {
+    this.simulatedVoice = Boolean(enabled);
+    if (!enabled && !this.audioReactive) {
+      this.audioLevel = 0;
+    }
+  }
+
   setAudioReactive(enabled) {
     this.audioReactive = Boolean(enabled);
-    if (!enabled) {
+    if (!enabled && !this.simulatedVoice) {
       this.audioLevel = 0;
     }
   }
@@ -419,11 +437,11 @@ class ShellAnimator {
     const eqWave = ((w1 + w2 + w3 + w4) / 2.2) * cadence;
     const wave = baseWave * (1 - irr) + eqWave * irr;
 
-    if (this.audioReactive) {
-      // Live voice-reactive modulation (for direct dashboard mic & TTS audio output)
-      const voiceGain = 0.16 + this.smoothedAudio * 2.35;
+    if (this.audioReactive || this.simulatedVoice) {
+      // Live or simulated voice-reactive modulation (for direct dashboard mic, TTS audio, & external satellites)
+      const voiceGain = 0.20 + this.smoothedAudio * 2.50;
       const flutter = Math.sin(t * (spd * 2.2) + idx * 2.3) * 0.55 + Math.sin(t * (spd * 3.7) + idx * 1.1) * 0.45;
-      const reactiveOffset = (this.smoothedAudio * 0.95 + flutter * voiceGain * 0.65) * cfg.amplitude;
+      const reactiveOffset = (this.smoothedAudio * 1.05 + flutter * voiceGain * 0.70) * cfg.amplitude * this.bounceScale;
       return (cfg.baseOffset || 0) + reactiveOffset;
     }
     return (cfg.baseOffset || 0) + wave * cfg.amplitude;
@@ -504,7 +522,7 @@ class ShellAnimator {
     const lvlRate = this.audioLevel > this.smoothedAudio ? 28.0 : 10.0;
     this.smoothedAudio += (this.audioLevel - this.smoothedAudio) * (1.0 - Math.exp(-lvlRate * dt));
 
-    const followRate = wakeW > 0.01 ? 26.0 : (listenW > 0.01 ? (this.audioReactive ? 24.0 : 14.0) : 5.5);
+    const followRate = wakeW > 0.01 ? 26.0 : (listenW > 0.01 ? ((this.audioReactive || this.simulatedVoice) ? 24.0 : 14.0) : 5.5);
     const alpha = 1.0 - Math.exp(-followRate * dt);
 
     for (let i = 0; i < 3; i++) {
@@ -553,7 +571,7 @@ class NeuralLiveEngine {
     this.aiTargetIntensity = 0;
     this.shellScalesUniform = { value: new THREE.Vector3(1, 1, 1) };
     this.shellDriftUniform = { value: new THREE.Vector3(0, 0, 0) };
-    this.speakWaveUniform = { value: new THREE.Vector2(0, 0) };
+    this.speakWaveUniform = { value: new THREE.Vector3(0, 0, 22.0) };
     this.armUniforms = {
       uArm0: { value: new THREE.Vector4(1, 0, 0, -10) },
       uArm1: { value: new THREE.Vector4(0, 1, 0, -10) },
@@ -581,6 +599,7 @@ class NeuralLiveEngine {
     this.coreAlphaUniform = { value: 1.0 };
     this.themeBlendUniform = { value: 0.0 };
     this.speakWaveStrength = 0;
+    this.speakWavePhase = 0;
     this.shellAnimator = new ShellAnimator();
     this.scheduledCallbacks = [];
     this.activeTrafficStreams = new Map();
@@ -3473,27 +3492,37 @@ class NeuralLiveEngine {
     this.aiIntensity += (this.aiTargetIntensity - this.aiIntensity) * Math.min(1, dt * 3.5);
     const shellScales = this.shellAnimator.update(dt, this.cfg.enable_idle_breathing !== false);
     this.shellScalesUniform.value.set(shellScales[0], shellScales[1], shellScales[2]);
+    const spPreset = SPEECH_LAYOUT_PRESETS[this.cfg.sphere_layout === 'expanded' ? 'expanded' : 'compact'];
+    this.shellAnimator.setBounceScale(this.cfg.speech_bounce_scale ?? spPreset.bounce);
+    const baseWaveAmp = Math.max(0.002, Math.min(0.06, Number(this.cfg.speech_wave_amplitude ?? spPreset.amplitude)));
     let targetSpeakWave = 0.0;
     if (this.aiState === 'responding' && this.cfg.enable_speech_waves !== false) {
-      // Approved speakingWave preset: amplitude 0.006, freq 80, speed 33.5, harmonics 1.0, voiceReactivity 1.25, baseFloor 0.0
       if (this.shellAnimator.audioReactive) {
-        targetSpeakWave = 0.006 * (this.shellAnimator.smoothedAudio * 1.25);
+        this.shellAnimator.setSimulatedVoice(false);
+        targetSpeakWave = baseWaveAmp * (this.shellAnimator.smoothedAudio * 1.25);
       } else {
-        const phrase = 0.5 + 0.5 * Math.sin(this.elapsed * 1.2 + Math.sin(this.elapsed * 0.45));
-        const syl = Math.max(0, Math.sin(this.elapsed * 7.8) * 0.65 + Math.sin(this.elapsed * 13.3) * 0.35);
-        const simLvl = phrase > 0.28 ? Math.min(1, 0.22 + syl * 0.85 * phrase) : 0.0;
-        targetSpeakWave = 0.006 * (simLvl * 1.25);
+        const phrase = 0.5 + 0.5 * Math.sin(this.elapsed * 1.4 + Math.sin(this.elapsed * 0.55));
+        const syl = Math.max(0, Math.sin(this.elapsed * 8.4) * 0.62 + Math.sin(this.elapsed * 14.1) * 0.38);
+        const simLvl = phrase > 0.22 ? Math.min(1, 0.25 + Math.pow(syl, 1.15) * 0.90 * phrase) : 0.04;
+        this.shellAnimator.setSimulatedVoice(true);
+        this.shellAnimator.setAudioLevel(simLvl);
+        targetSpeakWave = baseWaveAmp * (simLvl * 1.25);
       }
+    } else {
+      this.shellAnimator.setSimulatedVoice(false);
     }
     if (musicWaves > 0.005) {
-      targetSpeakWave = Math.max(targetSpeakWave, 0.006 * Math.min(1.25, 0.35 + musicWaves * 5.2));
+      targetSpeakWave = Math.max(targetSpeakWave, 0.020 * Math.min(1.25, 0.35 + musicWaves * 5.2));
     }
     if (hasRippleEffect) {
-      targetSpeakWave = Math.max(targetSpeakWave, 0.012);
+      targetSpeakWave = Math.max(targetSpeakWave, 0.026);
     }
     const waveRate = targetSpeakWave > this.speakWaveStrength ? 22.0 : 9.0;
     this.speakWaveStrength += (targetSpeakWave - this.speakWaveStrength) * (1.0 - Math.exp(-waveRate * dt));
-    this.speakWaveUniform.value.set(this.speakWaveStrength, this.elapsed * 33.5);
+    const waveSpeed = Math.max(1, Number(this.cfg.speech_wave_speed ?? spPreset.speed));
+    const waveFreq = Math.max(2, Number(this.cfg.speech_wave_frequency ?? spPreset.frequency));
+    this.speakWavePhase += dt * waveSpeed;
+    this.speakWaveUniform.value.set(this.speakWaveStrength, this.speakWavePhase, waveFreq);
 
     // Speaking & Music arm lightning-surge waves (active waves always finish cleanly to outer edge)
     const isResp = (this.aiState === 'responding' && this.cfg.enable_arm_waves !== false) || (musicWaves > 0.005);
@@ -4810,6 +4839,17 @@ class NeuralMatrixCard extends HTMLElement {
       this._showSubtitle('user', t(lang, 'demo_ai_question'));
       this._engine.handleLiveEvent({ kind: 'ai_cycle' });
       setTimeout(() => this._showSubtitle('ai', t(lang, 'demo_ai_answer')), 2200);
+    } else if (type === 'speak') {
+      const lang = resolveLanguage(this._config?.language, this._hass);
+      this._showSubtitle('ai', t(lang, 'demo_ai_answer'));
+      this._engine.setDirectAiPhase('speaking', { audioReactive: false });
+      if (this._speakDemoTimer) clearTimeout(this._speakDemoTimer);
+      this._speakDemoTimer = setTimeout(() => {
+        this._speakDemoTimer = null;
+        if (this._engine?.aiState === 'responding') {
+          this._engine.setDirectAiPhase('idle');
+        }
+      }, 8000);
     }
   }
 
