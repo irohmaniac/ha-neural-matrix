@@ -2,6 +2,8 @@
 
 🇬🇧 [English](README.md) | 🇩🇪 [Deutsch](README.de.md) | 🇪🇸 [Español](README.es.md) | 🇫🇷 [Français](README.fr.md) | 🇵🇹 [Português](README.pt.md) | 🇯🇵 **日本語**
 
+[![HACS で開く](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=irohmaniac&repository=ha-neural-matrix&category=integration)
+
 ![Neural Matrix プレビュー](docs/images/hero-preview.gif)
 
 **Neural Matrix** は、**Home Assistant** 向けの高速でインタラクティブな **3D ダッシュボードカード**（**HACS カスタムインテグレーション** として提供）です。**スマートホーム全体** と **Home Assistant Assist の音声インタラクション** を、多層ニューラルネットワークとしてリアルタイムに可視化します。
@@ -49,7 +51,7 @@ YAML を書くことなく、Home Assistant のビジュアルエディタから
 
 ### 方法 A: HACS 経由（推奨）
 1. Home Assistant で **HACS** → **インテグレーション** を開きます。
-2. **Neural Matrix** を検索して **ダウンロード** をクリックします（※公式ストア審査中は、メニュー → カスタムリポジトリから `https://github.com/irohmaniac/ha-neural-matrix` をカテゴリ **インテグレーション** として追加できます）。
+2. **Neural Matrix** を検索して **ダウンロード** をクリックします（※ページ上部の **Open in HACS** ボタンからも直接開けます）。
 3. **Home Assistant を再起動** します。
 4. **設定 → デバイスとサービス → インテグレーションを追加** から **Neural Matrix** を追加します。
 

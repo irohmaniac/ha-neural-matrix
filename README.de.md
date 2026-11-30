@@ -2,6 +2,8 @@
 
 🇬🇧 [English](README.md) | 🇩🇪 **Deutsch** | 🇪🇸 [Español](README.es.md) | 🇫🇷 [Français](README.fr.md) | 🇵🇹 [Português](README.pt.md) | 🇯🇵 [日本語](README.ja.md)
 
+[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=irohmaniac&repository=ha-neural-matrix&category=integration)
+
 ![Neural Matrix Hero Vorschau](docs/images/hero-preview.gif)
 
 **Neural Matrix** ist eine performante, interaktive **3D-Dashboard-Karte** für **Home Assistant** (verpackt als **HACS Custom Integration**), die sowohl dein **Smart Home** als auch deine **Home-Assistant-Assist-Interaktionen** als mehrschichtiges neuronales Netz zum Leben erweckt.
@@ -49,7 +51,7 @@ Alle Einstellungen lassen sich bequem ohne YAML direkt im grafischen Home-Assist
 
 ### Option A: Über HACS (Empfohlen)
 1. Öffne **HACS** in Home Assistant → **Integrationen**.
-2. Suche nach **Neural Matrix** und klicke auf **Herunterladen** *(während der Prüfung im offiziellen Store vorab über Menü → Benutzerdefinierte Repositories → `https://github.com/irohmaniac/ha-neural-matrix` als Kategorie „Integration“ hinzufügbar)*.
+2. Suche nach **Neural Matrix** und klicke auf **Herunterladen** *(oder nutze direkt den **In HACS öffnen**-Button ganz oben auf dieser Seite)*.
 3. **Home Assistant neu starten**.
 4. Gehe zu **Einstellungen → Geräte & Dienste → Integration hinzufügen** und füge **Neural Matrix** hinzu.
 

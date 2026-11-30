@@ -2,6 +2,8 @@
 
 🇬🇧 [English](README.md) | 🇩🇪 [Deutsch](README.de.md) | 🇪🇸 [Español](README.es.md) | 🇫🇷 [Français](README.fr.md) | 🇵🇹 **Português** | 🇯🇵 [日本語](README.ja.md)
 
+[![Abrir no HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=irohmaniac&repository=ha-neural-matrix&category=integration)
+
 ![Pré-visualização do Neural Matrix](docs/images/hero-preview.gif)
 
 **Neural Matrix** é um **cartão de painel 3D** interativo e de alto desempenho para o **Home Assistant** (empacotado como **integração personalizada do HACS**) que dá vida tanto à sua **casa inteligente** como às suas **interações de voz com o Assist** sob a forma de uma rede neural em camadas.
@@ -49,7 +51,7 @@ Todas as opções podem ser configuradas diretamente no editor visual do Home As
 
 ### Opção A: Via HACS (Recomendado)
 1. Abra o **HACS** no Home Assistant → **Integrações**.
-2. Procure por **Neural Matrix** e clique em **Transferir** *(ou adicione `https://github.com/irohmaniac/ha-neural-matrix` como repositório personalizado na categoria **Integração** enquanto estiver em revisão)*.
+2. Procure por **Neural Matrix** e clique em **Transferir** *(ou utilize o botão **Open in HACS** no topo desta página)*.
 3. **Reinicie o Home Assistant**.
 4. Vá a **Definições → Dispositivos e serviços → Adicionar integração** e adicione **Neural Matrix**.
 
