@@ -323,6 +323,9 @@ export function createCardEditorClass(DEFAULT_CARD_CONFIG) {
             background: var(--card-background-color, #1c1c1c); color: var(--primary-text-color, #fff); font-size: 13px;
             width: 100%; box-sizing: border-box;
           }
+          input[type="range"] {
+            width: 100%; margin: 2px 0; accent-color: var(--primary-color, #ffaa38); cursor: pointer;
+          }
           .chk { display: flex; align-items: center; gap: 8px; padding-top: 4px; font-size: 12.5px; cursor: pointer; }
           .chk.disabled { opacity: 0.45; pointer-events: none; }
           .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding-top: 4px; }
@@ -519,6 +522,11 @@ export function createCardEditorClass(DEFAULT_CARD_CONFIG) {
                   <div class="row">
                     <label>${esc(tr('lbl_assist_context'))}</label>
                     <input type="number" id="assist_context_timeout" min="0" max="1800" step="10" value="${c.assist_context_timeout ?? 180}" />
+                  </div>
+                  <div class="row full">
+                    <label>${esc(tr('lbl_assist_tts_volume'))}: <strong id="assist_tts_volume_val">${Math.round(c.assist_tts_volume ?? 100)} %</strong></label>
+                    <input type="range" id="assist_tts_volume" min="20" max="250" step="10" value="${c.assist_tts_volume ?? 100}" />
+                    <span class="hint">${esc(tr('hint_assist_tts_volume'))}</span>
                   </div>
                 ` : ''}
 
@@ -892,6 +900,18 @@ export function createCardEditorClass(DEFAULT_CARD_CONFIG) {
       bindNum('rotation_speed', 0);
       bindNum('pulse_speed', 0.4);
       bindNum('assist_context_timeout', 0);
+      const ttsVolEl = this.shadowRoot.getElementById('assist_tts_volume');
+      const ttsVolValEl = this.shadowRoot.getElementById('assist_tts_volume_val');
+      if (ttsVolEl) {
+        ttsVolEl.addEventListener('input', (e) => {
+          if (ttsVolValEl) ttsVolValEl.textContent = `${Math.round(Number(e.target.value) || 100)} %`;
+        });
+        ttsVolEl.addEventListener('change', (e) => {
+          const v = Math.max(20, Math.min(250, Math.round(Number(e.target.value) || 100)));
+          if (ttsVolValEl) ttsVolValEl.textContent = `${v} %`;
+          this._emitChange({ assist_tts_volume: v });
+        });
+      }
       bindNum('satellite_speech_delay', 0);
       bindNum('subtitle_font_size', 10);
       bindNum('subtitle_duration', 2);

@@ -47,6 +47,8 @@ const TRANSLATIONS = {
   de: {
     // Card / Subtitles / Demo
     subtitle_user: 'Du',
+    admin_required_title: 'Administrator-Konto erforderlich',
+    admin_required_body: 'Neural Matrix visualisiert Home-Assistant-Automationen, Skripte und Szenen und erfordert daher einen Benutzer mit Administrator-Rechten.',
     demo_ai_question: 'Wie ist der Status im Wohnzimmer?',
     demo_ai_answer: 'Im Wohnzimmer ist das Licht an und die Temperatur beträgt 21,5 Grad.',
 
@@ -196,6 +198,8 @@ const TRANSLATIONS = {
     opt_assist_off: 'Aus (nur Visualisierung / externe Satelliten)',
     opt_assist_preferred: 'Bevorzugter Assistent (Standard)',
     lbl_assist_context: 'Chat-Kontext merken (Sek., 0 = Aus)',
+    lbl_assist_tts_volume: 'Sprachausgabe-Lautstärke',
+    hint_assist_tts_volume: '100 % = Originallautstärke. Über 100 % wird leises TTS per Limiter sauber verstärkt.',
     lbl_sat_delay: 'Satelliten-Sprachverzögerung (Sek., in 0,1-Schritten)',
     hint_sat_delay: 'Start-Versatz bei externen Satelliten (typisch für Cloud-/AI-TTS, z. B. 0,8–1,2 s). Direktes Tippen auf der Karte bleibt unverzögert.',
     chk_sat_origin: 'Multi-Satelliten-Ortung (Impuls startet am Raum des Satelliten)',
@@ -299,6 +303,8 @@ const TRANSLATIONS = {
 
   en: {
     subtitle_user: 'You',
+    admin_required_title: 'Administrator Account Required',
+    admin_required_body: 'Neural Matrix visualizes Home Assistant automations, scripts, and scenes and therefore requires an administrator account.',
     demo_ai_question: "What's the status in the living room?",
     demo_ai_answer: 'The living room light is on and the temperature is 21.5 degrees.',
 
@@ -443,6 +449,8 @@ const TRANSLATIONS = {
     opt_assist_off: 'Off (visualization / external satellites only)',
     opt_assist_preferred: 'Preferred Assistant (Default)',
     lbl_assist_context: 'Remember chat context (sec, 0 = Off)',
+    lbl_assist_tts_volume: 'Speech output volume',
+    hint_assist_tts_volume: '100% = original level. Above 100% cleanly boosts quiet TTS with a soft limiter.',
     lbl_sat_delay: 'Satellite speech delay (sec, 0.1 steps)',
     hint_sat_delay: 'Start offset for external satellites (typical for cloud/AI TTS, e.g. 0.8–1.2 s). Tapping the card directly stays instant.',
     chk_sat_origin: 'Multi-satellite origin (pulse starts at the satellite’s area)',
@@ -540,6 +548,8 @@ const TRANSLATIONS = {
 
   es: {
     subtitle_user: 'Tú',
+    admin_required_title: 'Se requiere cuenta de administrador',
+    admin_required_body: 'Neural Matrix visualiza automatizaciones, scripts y escenas de Home Assistant, por lo que requiere una cuenta de administrador.',
     demo_ai_question: '¿Cuál es el estado del salón?',
     demo_ai_answer: 'La luz del salón está encendida y la temperatura es de 21,5 grados.',
 
@@ -684,6 +694,8 @@ const TRANSLATIONS = {
     opt_assist_off: 'Desactivado (solo visualización / satélites externos)',
     opt_assist_preferred: 'Asistente preferido (Por defecto)',
     lbl_assist_context: 'Recordar contexto del chat (seg, 0 = Desactivado)',
+    lbl_assist_tts_volume: 'Volumen de salida de voz',
+    hint_assist_tts_volume: '100 % = nivel original. Por encima del 100 % amplifica TTS bajo con limitador.',
     lbl_sat_delay: 'Retardo de voz en satélites (seg, pasos de 0,1)',
     hint_sat_delay: 'Desfase inicial para satélites externos (típico en TTS en la nube/IA, p. ej. 0,8–1,2 s). Tocar la tarjeta sigue siendo instantáneo.',
     chk_sat_origin: 'Localización multisatélite (el pulso parte del área del satélite)',
@@ -781,6 +793,8 @@ const TRANSLATIONS = {
 
   fr: {
     subtitle_user: 'Vous',
+    admin_required_title: 'Compte administrateur requis',
+    admin_required_body: 'Neural Matrix visualise les automatisations, scripts et scènes Home Assistant et nécessite donc un compte administrateur.',
     demo_ai_question: 'Quel est l’état du salon ?',
     demo_ai_answer: 'La lumière du salon est allumée et la température est de 21,5 degrés.',
 
@@ -925,6 +939,8 @@ const TRANSLATIONS = {
     opt_assist_off: 'Désactivé (visualisation / satellites externes uniquement)',
     opt_assist_preferred: 'Assistant préféré (Par défaut)',
     lbl_assist_context: 'Mémoriser le contexte (sec, 0 = Désactivé)',
+    lbl_assist_tts_volume: 'Volume de la synthèse vocale',
+    hint_assist_tts_volume: '100 % = niveau d’origine. Au-delà de 100 %, amplifie les voix faibles avec limiteur.',
     lbl_sat_delay: 'Délai vocal des satellites (sec, par pas de 0,1)',
     hint_sat_delay: 'Décalage initial pour satellites externes (utile pour TTS cloud/IA, ex. 0,8–1,2 s). L’appui direct sur la carte reste instantané.',
     chk_sat_origin: 'Localisation multi-satellites (l’impulsion part de la pièce du satellite)',
@@ -1022,6 +1038,8 @@ const TRANSLATIONS = {
 
   pt: {
     subtitle_user: 'Você',
+    admin_required_title: 'Conta de administrador necessária',
+    admin_required_body: 'O Neural Matrix visualiza automações, scripts e cenas do Home Assistant e, portanto, requer uma conta de administrador.',
     demo_ai_question: 'Qual é o estado da sala de estar?',
     demo_ai_answer: 'A luz da sala está acesa e a temperatura é de 21,5 graus.',
 
@@ -1166,6 +1184,8 @@ const TRANSLATIONS = {
     opt_assist_off: 'Desligado (apenas visualização / satélites externos)',
     opt_assist_preferred: 'Assistente preferido (Padrão)',
     lbl_assist_context: 'Memorizar contexto do chat (seg, 0 = Desligado)',
+    lbl_assist_tts_volume: 'Volume da saída de voz',
+    hint_assist_tts_volume: '100 % = nível original. Acima de 100 % amplifica TTS baixo com limitador.',
     lbl_sat_delay: 'Atraso de voz dos satélites (seg, passos de 0,1)',
     hint_sat_delay: 'Desfasamento inicial para satélites externos (típico para TTS na nuvem/IA, ex. 0,8–1,2 s). Tocar no cartão continua instantâneo.',
     chk_sat_origin: 'Localização multissatélite (o impulso parte da divisão do satélite)',
@@ -1263,6 +1283,8 @@ const TRANSLATIONS = {
 
   ja: {
     subtitle_user: 'あなた',
+    admin_required_title: '管理者アカウントが必要です',
+    admin_required_body: 'Neural Matrix は Home Assistant のオートメーション・スクリプト・シーンを可視化するため、管理者権限のあるアカウントが必要です。',
     demo_ai_question: 'リビングの状態はどうなっていますか？',
     demo_ai_answer: 'リビングの照明は点いていて、室温は21.5度です。',
 
@@ -1407,6 +1429,8 @@ const TRANSLATIONS = {
     opt_assist_off: 'オフ（ビジュアライズ / 外部サテライトのみ）',
     opt_assist_preferred: '優先アシスタント（標準）',
     lbl_assist_context: '会話コンテキストを保持（秒、0 = オフ）',
+    lbl_assist_tts_volume: '音声出力の音量',
+    hint_assist_tts_volume: '100 % = 元の音量。100 % を超えるとリミッター付きで小さなTTS音声を増幅します。',
     lbl_sat_delay: 'サテライト音声遅延（秒、0.1秒単位）',
     hint_sat_delay: '外部サテライトの開始オフセット（クラウド/AI TTS向け、例: 0.8〜1.2秒）。カードの直接タップは遅延なし。',
     chk_sat_origin: 'マルチサテライト測位（サテライトのエリアからパルス発生）',

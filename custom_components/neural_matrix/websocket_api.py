@@ -1,4 +1,4 @@
-"""WebSocket API for Neural Matrix (accessible to non-admin wall-tablet users)."""
+"""WebSocket API for Neural Matrix."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     vol.Required("type"): f"{DOMAIN}/get_graph",
     vol.Optional("layout", default="compact"): vol.In(["compact", "expanded"]),
 })
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_get_graph(
     hass: HomeAssistant,
@@ -40,6 +41,7 @@ async def ws_get_graph(
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_pulses"})
+@websocket_api.require_admin
 @callback
 def ws_subscribe_pulses(
     hass: HomeAssistant,

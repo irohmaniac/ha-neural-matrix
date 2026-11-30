@@ -97,6 +97,7 @@ const DEFAULT_CARD_CONFIG = {
   assist_pipeline: '',             // '' = disabled | 'preferred' | '<pipeline_id>'
   assist_context_timeout: 180,     // Seconds to keep conversation_id context (0 = always new chat)
   assist_auto_continue: 'ha_only', // 'off' | 'ha_only' | 'question'
+  assist_tts_volume: 100,          // TTS playback volume / boost in % (20..250, 100 = original)
   enable_satellite_origin: true,   // Multi-satellite room origin pulse
   satellite_speech_delay: 0.0,     // Optional delay (s) before satellite 'responding' animation starts (for AI-TTS latency)
   enable_ai_theme: false,          // Switch color_mode / color_theme while AI is active
@@ -3766,16 +3767,19 @@ function downsampleToInt16(float32, inputRate, targetRate = 16000) {
 }
 
 class AssistVoiceController {
-  constructor(getHass, getEngine, getPipelineId, getContextTimeoutSec, getAutoContinueMode, onSubtitle) {
+  constructor(getHass, getEngine, getPipelineId, getContextTimeoutSec, getAutoContinueMode, onSubtitle, getTtsVolume) {
     this._getHass = getHass;
     this._getEngine = getEngine;
     this._getPipelineId = getPipelineId;
     this._getContextTimeoutSec = getContextTimeoutSec;
     this._getAutoContinueMode = getAutoContinueMode;
     this._onSubtitle = onSubtitle;
+    this._getTtsVolume = getTtsVolume;
 
     this.state = 'idle'; // 'idle' | 'listening' | 'working' | 'speaking'
-    this._audioCtx = null;
+    this._ttsAudioCtx = null;
+    this._micAudioCtx = null;
+    this._workletLoaded = false;
     this._micStream = null;
     this._micSource = null;
     this._processor = null;
@@ -3842,13 +3846,21 @@ class AssistVoiceController {
       return;
     }
 
-    // 2. Unlock AudioContext synchronously inside user gesture (critical for mobile/Chrome TTS autoplay)
+    // 2. Unlock dedicated TTS AudioContext synchronously inside user gesture (never attaches mic so mobile OS stays on media channel!)
     let resumePromise = null;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!this._audioCtx) this._audioCtx = new AudioCtx();
-      if (this._audioCtx.state === 'suspended') {
-        resumePromise = this._audioCtx.resume().catch(() => {});
+      if (!this._ttsAudioCtx) this._ttsAudioCtx = new AudioCtx();
+      if (this._ttsAudioCtx.state === 'suspended') {
+        resumePromise = this._ttsAudioCtx.resume().catch(() => {});
+      }
+      if (!this._micAudioCtx) {
+        this._micAudioCtx = new AudioCtx();
+        this._workletLoaded = false;
+      }
+      if (this._micAudioCtx.state === 'suspended') {
+        const micResume = this._micAudioCtx.resume().catch(() => {});
+        resumePromise = resumePromise ? Promise.all([resumePromise, micResume]) : micResume;
       }
     } catch (err) {
       console.warn('[neural-matrix-card] AudioContext unavailable:', err);
@@ -3863,10 +3875,11 @@ class AssistVoiceController {
     engine.setDirectAiPhase('listening', { audioReactive: true, skipWake: false });
 
     // 4. Request microphone access in parallel with the visual wake animation
+    // echoCancellation: false prevents Android/iOS from switching into low-volume VoIP/earpiece communication mode
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          echoCancellation: true,
+          echoCancellation: false,
           noiseSuppression: false,
           autoGainControl: true,
           channelCount: 1
@@ -3957,16 +3970,16 @@ class AssistVoiceController {
   }
 
   async _startMicCapture() {
-    if (!this._audioCtx || !this._micStream) return;
-    const sampleRate = this._audioCtx.sampleRate || 48000;
-    this._micSource = this._audioCtx.createMediaStreamSource(this._micStream);
-    const silentGain = this._audioCtx.createGain();
+    if (!this._micAudioCtx || !this._micStream) return;
+    const sampleRate = this._micAudioCtx.sampleRate || 48000;
+    this._micSource = this._micAudioCtx.createMediaStreamSource(this._micStream);
+    const silentGain = this._micAudioCtx.createGain();
     silentGain.gain.value = 0;
-    silentGain.connect(this._audioCtx.destination);
+    silentGain.connect(this._micAudioCtx.destination);
     this._silentGain = silentGain;
 
     // Prefer off-main-thread AudioWorklet so mic capture never competes with WebGL frames
-    if (this._audioCtx.audioWorklet && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+    if (this._micAudioCtx.audioWorklet && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
       try {
         if (!this._workletLoaded) {
           const workletSrc = `
@@ -4012,14 +4025,14 @@ class AssistVoiceController {
           `;
           const blobUrl = URL.createObjectURL(new Blob([workletSrc], { type: 'application/javascript' }));
           try {
-            await this._audioCtx.audioWorklet.addModule(blobUrl);
+            await this._micAudioCtx.audioWorklet.addModule(blobUrl);
             this._workletLoaded = true;
           } finally {
             URL.revokeObjectURL(blobUrl);
           }
         }
-        if (this.state !== 'listening' || !this._micSource) return;
-        const workletNode = new AudioWorkletNode(this._audioCtx, 'neural-mic-proc');
+        if (this.state !== 'listening' || !this._micSource || !this._micAudioCtx) return;
+        const workletNode = new AudioWorkletNode(this._micAudioCtx, 'neural-mic-proc');
         workletNode.port.onmessage = (ev) => {
           if (ev.data?.pcm) this._handleMicPcmChunk(new Int16Array(ev.data.pcm), ev.data.rms || 0);
         };
@@ -4032,8 +4045,8 @@ class AssistVoiceController {
       }
     }
 
-    if (this.state !== 'listening' || !this._micSource) return;
-    this._processor = this._audioCtx.createScriptProcessor(2048, 1, 1);
+    if (this.state !== 'listening' || !this._micSource || !this._micAudioCtx) return;
+    this._processor = this._micAudioCtx.createScriptProcessor(2048, 1, 1);
     this._processor.onaudioprocess = (e) => {
       if (this.state !== 'listening') return;
       const input = e.inputBuffer.getChannelData(0);
@@ -4078,6 +4091,11 @@ class AssistVoiceController {
     if (this._micStream) {
       this._micStream.getTracks().forEach((t) => t.stop());
       this._micStream = null;
+    }
+    if (this._micAudioCtx) {
+      try { this._micAudioCtx.close(); } catch (_e) { /* ignore */ }
+      this._micAudioCtx = null;
+      this._workletLoaded = false;
     }
     this._getEngine()?.setLiveAudioLevel(0);
   }
@@ -4223,12 +4241,15 @@ class AssistVoiceController {
       }
     };
 
-    // Primary path: fetch + WebAudio AudioBufferSourceNode inside the already-unlocked AudioContext
-    // (immune to mobile/Chrome autoplay blocks and CORS createMediaElementSource muting, with real 60fps voice reactivity!)
-    if (this._audioCtx) {
+    const volPct = Math.max(20, Math.min(250, Number(this._getTtsVolume?.() ?? 100) || 100));
+    const gainVal = volPct / 100;
+
+    // Primary path: fetch + WebAudio AudioBufferSourceNode inside the dedicated playback-only AudioContext
+    // (immune to mobile/Chrome autoplay blocks and VoIP/mic routing, with optional gain boost + limiter and 60fps voice reactivity!)
+    if (this._ttsAudioCtx) {
       try {
-        if (this._audioCtx.state === 'suspended') {
-          await this._audioCtx.resume();
+        if (this._ttsAudioCtx.state === 'suspended') {
+          await this._ttsAudioCtx.resume();
         }
         const token = this._getHass()?.auth?.data?.access_token;
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
@@ -4240,15 +4261,31 @@ class AssistVoiceController {
         const arrayBuf = await resp.arrayBuffer();
         if (this.state !== 'speaking') return;
 
-        const audioBuf = await this._audioCtx.decodeAudioData(arrayBuf.slice(0));
+        const audioBuf = await this._ttsAudioCtx.decodeAudioData(arrayBuf.slice(0));
         if (this.state !== 'speaking') return;
 
-        const src = this._audioCtx.createBufferSource();
+        const src = this._ttsAudioCtx.createBufferSource();
         src.buffer = audioBuf;
-        const analyser = this._audioCtx.createAnalyser();
+        const analyser = this._ttsAudioCtx.createAnalyser();
         analyser.fftSize = 512;
+        const gainNode = this._ttsAudioCtx.createGain();
+        gainNode.gain.value = gainVal;
+
         src.connect(analyser);
-        analyser.connect(this._audioCtx.destination);
+        analyser.connect(gainNode);
+        if (gainVal > 1.01 && typeof this._ttsAudioCtx.createDynamicsCompressor === 'function') {
+          // Soft limiter prevents harsh digital clipping when boosting quiet TTS above 100%
+          const limiter = this._ttsAudioCtx.createDynamicsCompressor();
+          limiter.threshold.value = -2;
+          limiter.knee.value = 6;
+          limiter.ratio.value = 12;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.08;
+          gainNode.connect(limiter);
+          limiter.connect(this._ttsAudioCtx.destination);
+        } else {
+          gainNode.connect(this._ttsAudioCtx.destination);
+        }
         this._ttsBufferSource = src;
         this._ttsAnalyser = analyser;
 
@@ -4281,6 +4318,7 @@ class AssistVoiceController {
     // Fallback path: plain HTML5 Audio without crossOrigin/MediaElementSource so browser never mutes it
     if (this.state !== 'speaking') return;
     const audio = new Audio(url);
+    audio.volume = Math.max(0, Math.min(1, gainVal));
     this._ttsAudio = audio;
     engine?.setDirectAiPhase('speaking', { audioReactive: false });
     audio.onended = finish;
@@ -4339,9 +4377,14 @@ class AssistVoiceController {
 
   destroy() {
     this.stop(false);
-    if (this._audioCtx) {
-      try { this._audioCtx.close(); } catch (_e) { /* ignore */ }
-      this._audioCtx = null;
+    if (this._micAudioCtx) {
+      try { this._micAudioCtx.close(); } catch (_e) { /* ignore */ }
+      this._micAudioCtx = null;
+      this._workletLoaded = false;
+    }
+    if (this._ttsAudioCtx) {
+      try { this._ttsAudioCtx.close(); } catch (_e) { /* ignore */ }
+      this._ttsAudioCtx = null;
     }
   }
 }
@@ -4382,7 +4425,8 @@ class NeuralMatrixCard extends HTMLElement {
       () => this._config.assist_pipeline || '',
       () => this._config.assist_context_timeout ?? 120,
       () => this._config.assist_auto_continue || 'question',
-      (role, text) => this._showSubtitle(role, text)
+      (role, text) => this._showSubtitle(role, text),
+      () => this._config.assist_tts_volume ?? 100
     );
   }
 
@@ -5331,8 +5375,44 @@ class NeuralMatrixCard extends HTMLElement {
         { type: 'neural_matrix/subscribe_pulses' }
       );
     } catch (err) {
+      const code = String(err?.code || '').toLowerCase();
+      const msg = String(err?.message || '').toLowerCase();
+      if (this._host && (code === 'unauthorized' || msg.includes('unauthorized'))) {
+        this._renderAdminRequiredNotice();
+        return;
+      }
       console.error('[neural-matrix-card] Connection failed:', err);
     }
+  }
+
+  _renderAdminRequiredNotice() {
+    if (!this._host) return;
+    const lang = resolveLanguage(this._config?.language, this._hass);
+    this._host.textContent = '';
+    const box = document.createElement('div');
+    box.style.cssText = [
+      'position:absolute',
+      'inset:0',
+      'display:flex',
+      'flex-direction:column',
+      'align-items:center',
+      'justify-content:center',
+      'text-align:center',
+      'padding:24px',
+      'box-sizing:border-box',
+      'color:rgba(255,232,190,0.92)',
+      'font-family:system-ui,-apple-system,sans-serif',
+      'gap:8px'
+    ].join(';');
+    const title = document.createElement('div');
+    title.style.cssText = 'font-size:15px;font-weight:600;letter-spacing:0.02em;color:#ffd07a;';
+    title.textContent = t(lang, 'admin_required_title');
+    const body = document.createElement('div');
+    body.style.cssText = 'font-size:13px;line-height:1.45;max-width:360px;color:rgba(255,232,190,0.72);';
+    body.textContent = t(lang, 'admin_required_body');
+    box.appendChild(title);
+    box.appendChild(body);
+    this._host.appendChild(box);
   }
 }
 

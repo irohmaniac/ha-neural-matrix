@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 import logging
-import re
 import time
 from typing import Any
 
@@ -53,8 +52,6 @@ class NeuralLiveEventHub:
         self._last_satellite_activity: float = 0.0
         self._pending_responding_mp: dict[str, str] = {}
         self._pending_responding_timers: dict[str, Any] = {}
-        self._sent_subtitle_keys: list[tuple[str, str]] = []
-        self._subtitle_retry_timers: list[Any] = []
 
     def start(self) -> None:
         """Register HA event bus listeners."""
@@ -74,12 +71,6 @@ class NeuralLiveEventHub:
             except Exception:  # noqa: BLE001
                 pass
         self._pending_responding_timers.clear()
-        for timer_handle in self._subtitle_retry_timers:
-            try:
-                timer_handle.cancel()
-            except Exception:  # noqa: BLE001
-                pass
-        self._subtitle_retry_timers.clear()
         self._pending_responding_mp.clear()
         self._active_satellites.clear()
         for unsub in self._unsubs:
@@ -146,101 +137,6 @@ class NeuralLiveEventHub:
             "aborted": False,
         })
 
-    def _emit_satellite_subtitle(self, want_role: str, retry: bool = True) -> None:
-        """Read latest STT user query or AI speech reply from HA assist_pipeline debug store."""
-        if not self._subscribers:
-            return
-        try:
-            pipeline_data = self.hass.data.get("assist_pipeline")
-            debug_map = getattr(pipeline_data, "pipeline_debug", None) if pipeline_data else None
-            if not isinstance(debug_map, dict) or not debug_map:
-                return
-
-            best_run_id: str | None = None
-            best_run: Any = None
-            best_ts: str = ""
-            for runs in debug_map.values():
-                if not runs:
-                    continue
-                try:
-                    items = list(runs.items())
-                except Exception:  # noqa: BLE001
-                    continue
-                if not items:
-                    continue
-                run_id, run_dbg = items[-1]
-                ts = str(getattr(run_dbg, "timestamp", "") or "")
-                if best_run is None or ts >= best_ts:
-                    best_ts = ts
-                    best_run_id = str(run_id)
-                    best_run = run_dbg
-
-            if best_run is None or not best_run_id:
-                return
-
-            key = (best_run_id, want_role)
-            if key in self._sent_subtitle_keys:
-                return
-
-            events = getattr(best_run, "events", None) or []
-            extracted = ""
-            for ev in events:
-                ev_type = str(getattr(ev, "type", None) or (ev.get("type") if isinstance(ev, dict) else "") or "")
-                ev_data = getattr(ev, "data", None) if not isinstance(ev, dict) else ev.get("data")
-                if not isinstance(ev_data, dict):
-                    continue
-                if want_role == "user" and ev_type == "stt-end":
-                    stt_out = ev_data.get("stt_output")
-                    if isinstance(stt_out, dict):
-                        txt = str(stt_out.get("text") or "").strip()
-                        if txt:
-                            extracted = txt
-                elif want_role == "ai":
-                    if ev_type == "intent-end":
-                        intent_out = ev_data.get("intent_output")
-                        if isinstance(intent_out, dict):
-                            resp = intent_out.get("response") or {}
-                            speech_obj = resp.get("speech") if isinstance(resp, dict) else None
-                            plain = speech_obj.get("plain") if isinstance(speech_obj, dict) else None
-                            txt = str(plain.get("speech") or "").strip() if isinstance(plain, dict) else ""
-                            if txt:
-                                extracted = txt
-                    elif ev_type == "tts-start" and not extracted:
-                        txt = str(ev_data.get("tts_input") or "").strip()
-                        if txt:
-                            extracted = txt
-
-            if extracted:
-                if want_role == "ai" and re.match(
-                    r"^\s*\[{1,2}\s*(IGNORE|ABORT|SILENT|CANCEL)\s*\]{1,2}\s*$",
-                    extracted,
-                    re.IGNORECASE,
-                ):
-                    self._sent_subtitle_keys.append(key)
-                    if len(self._sent_subtitle_keys) > 40:
-                        self._sent_subtitle_keys = self._sent_subtitle_keys[-24:]
-                    return
-                self._sent_subtitle_keys.append(key)
-                if len(self._sent_subtitle_keys) > 40:
-                    self._sent_subtitle_keys = self._sent_subtitle_keys[-24:]
-                self.broadcast({
-                    "kind": "ai_subtitle",
-                    "role": want_role,
-                    "text": extracted,
-                })
-                return
-        except Exception:  # noqa: BLE001
-            _LOGGER.debug("Could not read assist_pipeline subtitle", exc_info=True)
-            return
-
-        if retry:
-            def _retry_later(role: str = want_role) -> None:
-                self._emit_satellite_subtitle(role, retry=False)
-
-            handle = self.hass.loop.call_later(0.20, _retry_later)
-            self._subtitle_retry_timers.append(handle)
-            if len(self._subtitle_retry_timers) > 12:
-                self._subtitle_retry_timers = self._subtitle_retry_timers[-8:]
 
     @callback
     def _on_switch_event(self, event: Event) -> None:
@@ -368,11 +264,6 @@ class NeuralLiveEventHub:
                 self._last_satellite_activity = now
                 self._ai_active_until = now + 45.0
 
-                if phase in ("thinking", "processing"):
-                    self._emit_satellite_subtitle("user")
-                elif phase == "responding":
-                    self._emit_satellite_subtitle("user", retry=False)
-                    self._emit_satellite_subtitle("ai")
 
                 # Sync responding animation with coupled media_player 'playing' so TTS pre-buffering doesn't start animation too early!
                 if phase == "responding" and coupled_mp:
