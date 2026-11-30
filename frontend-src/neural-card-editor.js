@@ -608,12 +608,13 @@ export function createCardEditorClass(DEFAULT_CARD_CONFIG) {
                 </div>
 
                 <div class="row full">
-                  <label class="chk"><input type="checkbox" id="enable_timers" ${c.enable_timers !== false ? 'checked' : ''} /> ${esc(tr('chk_timers'))}</label>
+                  <label class="chk"><input type="checkbox" id="enable_timers" ${c.enable_timers ? 'checked' : ''} /> ${esc(tr('chk_timers'))}</label>
                 </div>
-                ${c.enable_timers !== false ? `
+                ${c.enable_timers ? `
                   <div class="row full">
                     <label>${esc(tr('lbl_ignored_timers'))}</label>
                     ${this._renderPickerHtml(pickerDefs[1])}
+                    <span class="hint">${esc(tr('hint_ignored_timers'))}</span>
                   </div>
                 ` : ''}
 

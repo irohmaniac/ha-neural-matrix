@@ -108,7 +108,7 @@ const DEFAULT_CARD_CONFIG = {
   subtitle_font_size: 13,          // Subtitle font size in px (10..36)
   subtitle_duration: 6,            // Subtitle display duration in seconds (2..30)
   enable_edge_glow: false,         // Far-distance rim glow while listening/working
-  enable_timers: true,             // Wobble-Equalizer Timer Ring for active HA timers
+  enable_timers: false,            // Wobble-Equalizer Timer Ring for active HA timers (opt-in)
   ignored_timers: [],              // Timer entity_ids to exclude from Wobble Ring
   enable_service_effects: true,    // Allow neural_matrix.trigger_effect / clear_effect
   effect_default_duration: 5,      // Default duration in seconds for service effects
@@ -2536,7 +2536,7 @@ class NeuralLiveEngine {
     if (ev.kind === 'timer_finished') {
       const ignoredTimers = new Set(toStringList(this.cfg.ignored_timers));
       this.activeTimers.delete(ev.entity_id);
-      if (this.cfg.enable_timers !== false && !ignoredTimers.has(ev.entity_id)) {
+      if (this.cfg.enable_timers === true && !ignoredTimers.has(ev.entity_id)) {
         this.timerRing?.triggerFinishFlash();
         this._flareNode('core.neural_matrix', { energy: 3.4 });
       }
@@ -2572,7 +2572,7 @@ class NeuralLiveEngine {
           removedAny = true;
         }
       }
-      if (removedAny && ev.last_timer_event === 'finished' && this.cfg.enable_timers !== false) {
+      if (removedAny && ev.last_timer_event === 'finished' && this.cfg.enable_timers === true) {
         this.timerRing?.triggerFinishFlash();
         this._flareNode('core.neural_matrix', { energy: 3.4 });
       }
@@ -3564,7 +3564,7 @@ class NeuralLiveEngine {
     // Update Wobble-Equalizer Timer Ring (shortest remaining active HA timer)
     let timerActive = false;
     let timerProgress = 1.0;
-    if (this.cfg.enable_timers !== false && this.activeTimers.size > 0) {
+    if (this.cfg.enable_timers === true && this.activeTimers.size > 0) {
       const nowMsWall = Date.now();
       let minRem = Infinity;
       for (const [eid, tm] of this.activeTimers.entries()) {
