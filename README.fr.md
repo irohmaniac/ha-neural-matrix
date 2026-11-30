@@ -4,9 +4,10 @@
 
 ![Aperçu Neural Matrix](docs/images/hero-preview.gif)
 
-**Neural Matrix** est une **visualisation 3D interactive en temps réel de votre maison connectée** sous forme de réseau neuronal vivant pour **Home Assistant**, proposée en tant qu'**intégration personnalisée HACS** avec une **carte Lovelace personnalisée** enregistrée automatiquement.
+**Neural Matrix** est une **carte de tableau de bord 3D** interactive et performante pour **Home Assistant** (proposée en tant qu'**intégration personnalisée HACS**) qui donne vie à votre **maison connectée** ainsi qu'à vos **interactions vocales Assist** sous forme d'un réseau neuronal multicouche.
 
-Vos appareils, interrupteurs, capteurs, automatisations (y compris les arbres de conditions et de branches), scripts, scènes, entrées (helpers), flux réseau et, en option, votre assistant vocal Assist sont représentés dans une matrice sphérique 3D avec des impulsions lumineuses accélérées par GPU — optimisée pour les **tablettes murales et smartphones** ainsi que les navigateurs de bureau.
+* **Interface vocale Assist vivante :** Cliquez ou touchez la sphère (**Tap-to-Talk**) pour l'utiliser directement comme assistant vocal interactif avec un cœur réactif à l'audio et des sous-titres en direct — ou regardez-la réagir automatiquement en temps réel dès que quelqu'un parle à un **satellite vocal Home Assistant** (`assist_satellite.*`) dans la maison (écoute, réflexion, réponse et minuteurs actifs).
+* **Votre maison connectée en réseau neuronal multicouche :** Inspirée d'un réseau neuronal, la sphère 3D est organisée en couches concentriques (cœur, logique, pièces et appareils) et montre **les automatisations circuler en direct à travers ces couches** — avec déclencheurs, arbres de conditions et de branches, scripts, scènes, interrupteurs, capteurs, entrées (helpers) et flux réseau sous forme d'impulsions lumineuses accélérées par GPU, optimisée pour les **tablettes murales, smartphones** et navigateurs de bureau.
 
 ---
 
@@ -14,7 +15,7 @@ Vos appareils, interrupteurs, capteurs, automatisations (y compris les arbres de
 
 ### 1. Topologie 3D vivante & flux de signaux en temps réel
 ![Flux de signaux en temps réel](docs/images/feature-live-pulses.gif)
-* **Générateur de graphe côté serveur :** Calcule et met en cache la disposition 3D sur le serveur Home Assistant — réduisant la charge côté client et fonctionnant même pour les **utilisateurs kiosque non-administrateurs**.
+* **Générateur de graphe côté serveur :** Calcule et met en cache la disposition 3D sur le serveur Home Assistant — réduisant la charge côté client *(nécessite un compte administrateur Home Assistant car elle visualise les automatisations, scripts et scènes)*.
 * **Automatisations & interrupteurs :** Prend en charge les déclencheurs `entity_id` classiques ainsi que `device_id` (ex. interrupteurs Hue), `zha_event` (Zigbee/Aqara) et `hue_event`/`event.*`.
 * **États en direct & impulsions :** Les appareils actifs brillent doucement sur la sphère extérieure et envoient des impulsions lumineuses à chaque changement d'état.
 * **Réseau, balises & environnement :** Visualise `device_tracker` (balises Bluetooth & appareils du routeur), les mises à jour `weather.*` et les flux montants/descendants du routeur (ex. FRITZ!Box).

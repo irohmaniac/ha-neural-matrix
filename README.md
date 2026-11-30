@@ -4,9 +4,10 @@
 
 ![Neural Matrix Hero Preview](docs/images/hero-preview.gif)
 
-**Neural Matrix** is a high-performance, interactive **3D real-time visualization of your smart home** as a living neural network for **Home Assistant** — packaged as a **HACS Custom Integration** with an automatically registered **Custom Lovelace Card**.
+**Neural Matrix** is a high-performance, interactive **3D dashboard card** for **Home Assistant** (packaged as a **HACS Custom Integration**) that brings both your **smart home** and your **Home Assistant Assist voice interactions** to life as a multi-layered neural network.
 
-Your devices, light switches, sensors, automations (including condition and branch trees), scripts, scenes, helpers, network data streams, and optionally your Assist voice assistant are visualized as a spherical 3D matrix with GPU-accelerated light pulses — optimized for **wall tablets and smartphones** as well as desktop browsers.
+* **Living Assist Voice Interface:** Click or tap the sphere (**Tap-to-Talk**) to use it directly as an interactive voice assistant with an audio-reactive core and live subtitles — or watch it react automatically in real time whenever anyone talks to any **Home Assistant voice satellite** (`assist_satellite.*`) in your home (listening, thinking, responding, and active timers).
+* **Your Smart Home as a Layered Neural Network:** Modeled after a multi-layered neural network, the 3D sphere organizes your home into concentric layers (core, logic, areas, and devices) and shows **automations flowing live across these layers** — complete with triggers, conditions, branches, scripts, scenes, light switches, sensors, helpers, and network data streams as GPU-accelerated light pulses, optimized for **wall tablets, smartphones**, and desktop browsers.
 
 ---
 
@@ -14,7 +15,7 @@ Your devices, light switches, sensors, automations (including condition and bran
 
 ### 1. Living 3D Topology & Real-Time Signal Flows
 ![Real-Time Signal Flows](docs/images/feature-live-pulses.gif)
-* **Server-Side Graph Builder:** Computes and caches the 3D layout on the Home Assistant server — keeping client load minimal and working seamlessly for **non-admin kiosk users**.
+* **Server-Side Graph Builder:** Computes and caches the 3D layout on the Home Assistant server — keeping client load minimal *(requires a Home Assistant administrator account because it visualizes automations, scripts, and scenes)*.
 * **Automations & Light Switches:** Supports standard `entity_id` triggers as well as `device_id` triggers (e.g., Hue switches), `zha_event` (Zigbee/Aqara), and `hue_event`/`event.*`.
 * **Live Device States & Switching Pulses:** Active devices glow softly on the outer sphere and emit crisp light pulses through the network whenever they change state.
 * **Network, Beacons & Environment:** Visualizes `device_tracker` (Bluetooth beacons & router devices), `weather.*` updates, and active router upload/download streams (e.g., FRITZ!Box).

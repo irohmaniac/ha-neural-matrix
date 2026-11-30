@@ -4,9 +4,10 @@
 
 ![Vista previa de Neural Matrix](docs/images/hero-preview.gif)
 
-**Neural Matrix** es una visualización interactiva **3D en tiempo real de tu hogar inteligente** como una red neuronal viva para **Home Assistant**, empaquetada como una **integración personalizada de HACS** con una **tarjeta Lovelace personalizada** registrada automáticamente.
+**Neural Matrix** es una **tarjeta de panel 3D** interactiva y de alto rendimiento para **Home Assistant** (empaquetada como **integración personalizada de HACS**) que da vida tanto a tu **hogar inteligente** como a tus **interacciones con el asistente de voz Assist** en forma de una red neuronal multicapa.
 
-Todos tus dispositivos, interruptores, sensores, automatizaciones (incluidos árboles de condiciones y ramificaciones), scripts, escenas, ayudantes, flujos de red y, opcionalmente, tu asistente de voz Assist se representan como una matriz esférica 3D con pulsos de luz acelerados por GPU, optimizada para **tablets de pared y smartphones**, así como navegadores de escritorio.
+* **Asistente de voz Assist interactivo:** Haz clic o toca la esfera (**Tap-to-Talk**) para usarla directamente como asistente de voz interactivo con núcleo reactivo al audio y subtítulos en vivo, o observa cómo reacciona automáticamente en tiempo real cuando alguien habla con cualquier **satélite de voz de Home Assistant** (`assist_satellite.*`) en casa (escuchando, pensando, respondiendo y temporizadores activos).
+* **Tu hogar inteligente como una red neuronal multicapa:** Inspirada en una red neuronal, la esfera 3D divide tu hogar en capas concéntricas (núcleo, lógica, áreas y dispositivos) y muestra cómo **las automatizaciones fluyen en vivo a través de esas capas** — con disparadores, árboles de condiciones y ramificaciones, scripts, escenas, interruptores, sensores, ayudantes y flujos de red como pulsos de luz acelerados por GPU, optimizada para **tablets de pared, smartphones** y navegadores de escritorio.
 
 ---
 
@@ -14,7 +15,7 @@ Todos tus dispositivos, interruptores, sensores, automatizaciones (incluidos ár
 
 ### 1. Topología 3D viva y flujos de señal en tiempo real
 ![Flujos de señal en tiempo real](docs/images/feature-live-pulses.gif)
-* **Generador de grafos en el servidor:** Calcula y almacena en caché el diseño 3D directamente en el servidor de Home Assistant, manteniendo la carga del cliente al mínimo y funcionando también para **usuarios de kiosco sin privilegios de administrador**.
+* **Generador de grafos en el servidor:** Calcula y almacena en caché el diseño 3D directamente en el servidor de Home Assistant, manteniendo la carga del cliente al mínimo *(requiere una cuenta de administrador de Home Assistant, ya que visualiza automatizaciones, scripts y escenas)*.
 * **Automatizaciones e interruptores:** Compatible con disparadores estándar `entity_id`, disparadores `device_id` (p. ej., interruptores Hue), `zha_event` (Zigbee/Aqara) y `hue_event`/`event.*`.
 * **Estados en vivo y pulsos de conmutación:** Los dispositivos activos brillan suavemente en la esfera exterior y envían pulsos de luz al cambiar de estado.
 * **Red, balizas y entorno:** Visualiza `device_tracker` (balizas Bluetooth y dispositivos del router), actualizaciones de `weather.*` y flujos de subida/bajada del router (p. ej., FRITZ!Box).
