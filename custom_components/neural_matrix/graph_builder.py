@@ -321,9 +321,14 @@ async def async_build_graph(
             device_labels_by_id[dev.id] = set(dev.labels)
         if getattr(dev, "via_device_id", None):
             via_device_by_id[dev.id] = dev.via_device_id
-        for ident_domain, ident_val in dev.identifiers:
-            if ident_domain == "zha" and isinstance(ident_val, str):
-                ieee_to_device_id[ident_val.lower()] = dev.id
+        for ident in dev.identifiers:
+            if (
+                isinstance(ident, tuple)
+                and len(ident) >= 2
+                and ident[0] == "zha"
+                and isinstance(ident[1], str)
+            ):
+                ieee_to_device_id[ident[1].lower()] = dev.id
 
     # Collect lightweight entity metadata (avoid copying heavy state attributes dicts)
     all_entities: dict[str, dict[str, Any]] = {}
