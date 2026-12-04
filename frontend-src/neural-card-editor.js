@@ -426,7 +426,15 @@ export function createCardEditorClass(DEFAULT_CARD_CONFIG) {
                   </select>
                 </div>
 
-                <div class="row full">
+                <div class="row">
+                  <label>${esc(tr('lbl_core_style'))}</label>
+                  <select id="core_style">
+                    <option value="classic" ${(c.core_style || 'classic') === 'classic' ? 'selected' : ''}>${esc(tr('opt_core_classic'))}</option>
+                    <option value="natural" ${c.core_style === 'natural' ? 'selected' : ''}>${esc(tr('opt_core_natural'))}</option>
+                  </select>
+                </div>
+
+                <div class="row">
                   <label>${esc(tr('lbl_height'))}</label>
                   <input type="text" id="height" value="${esc(c.height || '520px')}" />
                 </div>
@@ -478,6 +486,11 @@ export function createCardEditorClass(DEFAULT_CARD_CONFIG) {
                     <div class="row">
                       <label>${esc(tr('lbl_pulse_speed'))}</label>
                       <input type="number" id="pulse_speed" min="0.4" max="3.0" step="0.1" value="${c.pulse_speed}" />
+                    </div>
+
+                    <div class="row full ${c.core_style === 'natural' ? '' : 'disabled'}">
+                      <label>${esc(tr('lbl_natural_core_scale'))}: <strong id="natural_core_scale_val">${Math.round((Number(c.natural_core_scale ?? 1.0)) * 100)}%</strong></label>
+                      <input type="range" id="natural_core_scale" min="50" max="180" step="5" value="${Math.round((Number(c.natural_core_scale ?? 1.0)) * 100)}" ${c.core_style === 'natural' ? '' : 'disabled'} />
                     </div>
 
                     <div class="row full">
@@ -887,6 +900,19 @@ export function createCardEditorClass(DEFAULT_CARD_CONFIG) {
       };
 
       ['sphere_layout', 'quality', 'color_mode', 'color_theme', 'node_style', 'outer_rail_style', 'assist_auto_continue', 'ai_color_mode', 'ai_color_theme', 'presence_idle_mode', 'music_rhythm_mode'].forEach((id) => bindSelect(id));
+      bindSelect('core_style', true);
+      const natScaleEl = this.shadowRoot.getElementById('natural_core_scale');
+      const natScaleValEl = this.shadowRoot.getElementById('natural_core_scale_val');
+      if (natScaleEl) {
+        natScaleEl.addEventListener('input', (e) => {
+          if (natScaleValEl) natScaleValEl.textContent = `${e.target.value}%`;
+        });
+        natScaleEl.addEventListener('change', (e) => {
+          const pct = Math.max(50, Math.min(180, Number(e.target.value) || 100));
+          if (natScaleValEl) natScaleValEl.textContent = `${pct}%`;
+          this._emitChange({ natural_core_scale: Number((pct / 100).toFixed(2)) });
+        });
+      }
       this.shadowRoot.getElementById('fps_limit')?.addEventListener('change', (e) => {
         this._emitChange({ fps_limit: Number(e.target.value) || 0 });
       });

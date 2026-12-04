@@ -25,6 +25,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TimerWobbleRing, ShockwaveOverlay, PresenceOrbitSystem } from './neural-overlays.js';
 import { HoloArcSystem } from './neural-holo-arcs.js';
+import { NaturalCoreSystem } from './neural-natural-core.js';
 import { createCardEditorClass } from './neural-card-editor.js';
 import { getLocale, resolveLanguage, t } from './neural-matrix-i18n.js';
 
@@ -76,6 +77,8 @@ const DEFAULT_CARD_CONFIG = {
   show_core_rings: true,
   show_hub_trunks: true,           // Bundled conical integration/hub trunks emerging from core ring
   show_room_rails: true,           // Connect devices/sensors of same room (off = pure logic only)
+  core_style: 'classic',           // 'classic' (Iris/Standard Core) | 'natural' (3D Silk Membrane Core)
+  natural_core_scale: 1.0,         // Size multiplier for Natural Core bubble (0.5 .. 1.8)
   enable_living_core: true,        // Hollow golden iris core with caustic rings
   enable_synapse_cascades: false,  // Optional 1-hop real-neighbor cascades while AI thinks (default off)
   enable_real_light_colors: true,  // Blend real RGB / Kelvin colors of lit lamps on Shell 3
@@ -640,6 +643,9 @@ class NeuralLiveEngine {
     this._tmpQuat = new THREE.Quaternion();
     this._tmpPickVec = new THREE.Vector3();
     this._tmpColor = new THREE.Color();
+    this._tmpNatDeep = new THREE.Color();
+    this._tmpNatMid = new THREE.Color();
+    this._tmpNatEdge = new THREE.Color();
     this._colAqGood = new THREE.Color('#ffd500');
     this._colAqBad = new THREE.Color('#ff0000');
     this._colAqTmp = new THREE.Color();
@@ -980,7 +986,21 @@ class NeuralLiveEngine {
         }
       `
     });
-    this.coreGroup.add(new THREE.Mesh(coreGeo, this.coreMat));
+    this.classicCoreMesh = new THREE.Mesh(coreGeo, this.coreMat);
+    this.coreGroup.add(this.classicCoreMesh);
+
+    this.naturalCore = new NaturalCoreSystem(GLSL_COLOR_GRADE, {
+      coreAlpha: this.coreAlphaUniform,
+      saturation: this.saturationUniform,
+      colorBoost: this.colorBoostUniform,
+      masterBrightness: this.brightnessUniform,
+      arm0: this.armUniforms.uArm0,
+      arm1: this.armUniforms.uArm1,
+      arm2: this.armUniforms.uArm2,
+      armTime: this.armUniforms.uArmTime,
+      anyArmActive: this.armUniforms.uAnyArmActive
+    });
+    this.coreGroup.add(this.naturalCore.group);
 
     // Batched 1-Draw-Call Core Rings (replaces 3 separate TorusGeometry meshes & cuts 2,816 triangles!)
     this._ringEulerA = new THREE.Euler(0, 0, 0);
@@ -2267,6 +2287,12 @@ class NeuralLiveEngine {
 
     this.coreMat.uniforms.uCoreInner.value.copy(a.coreInner).lerp(b.coreInner, k);
     this.coreMat.uniforms.uCoreOuter.value.copy(a.coreOuter).lerp(b.coreOuter, k);
+    if (this.naturalCore) {
+      this._tmpNatDeep.copy(a.palColors.cDeep).lerp(b.palColors.cDeep, k);
+      this._tmpNatMid.copy(a.coreInner).lerp(b.coreInner, k);
+      this._tmpNatEdge.copy(a.coreOuter).lerp(b.coreOuter, k);
+      this.naturalCore.setColors(this._tmpNatDeep, this._tmpNatMid, this._tmpNatEdge);
+    }
     this.coreRingMat.uniforms.uColor.value.copy(a.railCol).lerp(b.railCol, k);
     if (this.dustMat) this.dustMat.uniforms.uColor.value.copy(a.dustCol).lerp(b.dustCol, k);
     if (this.nodeMat) this.nodeMat.uniforms.uDeepColor.value.copy(a.deepNode).lerp(b.deepNode, k);
@@ -2293,6 +2319,12 @@ class NeuralLiveEngine {
     }
     if (this.coreMat) {
       this.coreMat.uniforms.uCoreQuality.value = p.coreQuality ?? 1.0;
+    }
+    if (this.naturalCore && this.cfg.core_style === 'natural') {
+      const natTier = this.cfg.quality === 'auto'
+        ? (p.coreQuality < 0.5 ? 'low' : 'medium')
+        : (this.cfg.quality || 'medium');
+      this.naturalCore.ensureBuilt(natTier);
     }
     this.holoArcs?.setShowEdges(p.arcEdges !== false);
 
@@ -2404,6 +2436,20 @@ class NeuralLiveEngine {
     this.holoArcs?.setLayout(this.cfg.sphere_layout || 'compact');
 
     const cs = Number(this.cfg.core_size || 1.9);
+    const isNaturalCore = this.cfg.core_style === 'natural';
+    if (this.classicCoreMesh) this.classicCoreMesh.visible = !isNaturalCore;
+    if (this.naturalCore) {
+      if (isNaturalCore) {
+        const pEff = this._getEffectivePreset();
+        const natTier = this.cfg.quality === 'auto'
+          ? (pEff.coreQuality < 0.5 ? 'low' : 'medium')
+          : (this.cfg.quality || 'medium');
+        this.naturalCore.ensureBuilt(natTier);
+        const natScale = Math.max(0.5, Math.min(1.8, Number(this.cfg.natural_core_scale ?? 1.0)));
+        this.naturalCore.setScale(cs * natScale);
+      }
+      this.naturalCore.group.visible = isNaturalCore;
+    }
     this.coreMat.uniforms.uScale.value = cs;
     this.coreMat.uniforms.uLivingCore.value = this.cfg.enable_living_core !== false ? 1.0 : 0.0;
     this.coreRingMat.uniforms.uScale.value = cs;
@@ -3610,6 +3656,17 @@ class NeuralLiveEngine {
     this.coreMat.uniforms.uRespondWave.value = this.aiState === 'responding' ? 0.9 : 0.0;
     this.coreMat.uniforms.uCorePulse.value = cpuPulse;
     this.coreMat.uniforms.uMusicBoost.value = musicCore;
+    if (this.naturalCore && this.naturalCore.group.visible) {
+      this.naturalCore.update(dt, this.elapsed, {
+        aiState: this.aiState,
+        audioLevel: this.shellAnimator.smoothedAudio || 0,
+        cpuPulse,
+        musicBeat: musicCore > 0 ? musicCore : (musicWaves > 0 ? musicWaves * 0.55 : 0),
+        hasRippleEffect,
+        idleBreathing: this.cfg.enable_idle_breathing !== false,
+        coreQuality: this.coreMat.uniforms.uCoreQuality.value
+      });
+    }
 
     if (this.nodeGeo) {
       if (this._flareDirtyMin <= this._flareDirtyMax) {
